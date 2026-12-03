@@ -835,15 +835,19 @@ const worklog = {
   },
   async add() {
     const text = this.input.value.trim();
-    if (!text) return;
+    if (!text || this.adding) return;  // Enter pressed again before the reply would add the entry twice
+    this.adding = true;
     this.addBtn.disabled = true;
     this.editing = -1;
-    if (await this.change({ action: "add", kind: this.kindSel.value, text })) {
-      this.input.value = "";
-      this.kindSel.value = "";  // the next entry is auto-tagged unless a tag is picked again
-      this.list.scrollTop = this.list.scrollHeight;
-    } else {
-      this.addBtn.disabled = false;
+    try {
+      if (await this.change({ action: "add", kind: this.kindSel.value, text })) {
+        this.input.value = "";
+        this.kindSel.value = "";  // the next entry is auto-tagged unless a tag is picked again
+        this.list.scrollTop = this.list.scrollHeight;
+      }
+    } finally {
+      this.adding = false;
+      this.addBtn.disabled = !this.input.value.trim();
     }
   },
   async finishEdit(save) {
@@ -879,7 +883,8 @@ const worklog = {
 };
 worklog.input.addEventListener("input", () => { worklog.addBtn.disabled = !worklog.input.value.trim(); });
 worklog.input.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); worklog.add(); }
+  // keyCode 229: the Enter that only confirms a Korean (IME) composition
+  if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); worklog.add(); }
 });
 worklog.addBtn.addEventListener("click", () => worklog.add());
 worklog.kindSel.addEventListener("change", () => worklog.input.focus());
